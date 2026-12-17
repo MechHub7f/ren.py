@@ -68,6 +68,12 @@ init -10 python:
     def _is_video(path):
         return bool(path) and path.lower().endswith(_VIDEO_EXTS)
 
+    # Every background is wrapped in this so it is scaled to the 1280x720 screen
+    # instead of being drawn at its native size (a 1920x1080 cover, say, would
+    # otherwise be cropped). `cover` fills the screen and keeps aspect ratio.
+    def _fit_bg(displayable):
+        return Transform(displayable, fit="cover")
+
     def _train_bg():
         if _is_video(_train_art):
             _still = Image(_train_still) if _train_still else Solid("#243040")
@@ -86,18 +92,20 @@ init -10 python:
         return Solid("#2a2a24")
 
 # Placeholders until the real art lands: scenes without their own file show the
-# cafe art, so nothing renders as a flat colour while Cafe.png is present.
-image bg bedroom = _scene_bg("bedroom")
-image bg mom = _scene_bg("mom")
-image bg cafe = _scene_bg("cafe")
-image bg therapist = _scene_bg("therapist")
-image bg train = _train_bg()   # TODO(mat): replace with the "Train anim" background
+# cafe art, so nothing renders as a flat colour while Cafe.png is present. Each
+# one is cover-fitted, so it always fills the screen whatever size the file is.
+image bg bedroom = _fit_bg(_scene_bg("bedroom"))
+image bg mom = _fit_bg(_scene_bg("mom"))
+image bg cafe = _fit_bg(_scene_bg("cafe"))
+image bg therapist = _fit_bg(_scene_bg("therapist"))
+image bg train = _fit_bg(_train_bg())   # TODO(mat): replace with the "Train anim" background
 
-# Use the cover art for the main menu only when it is present. This is a plain
-# assignment, not a second `define`, so gui.rpy:90 keeps the default.
+# Use the cover art for the main menu only when it is present, cover-fitted so the
+# 1920x1080 file fills the 1280x720 menu instead of being cropped. This is a plain
+# assignment, not a second `define`, so gui.rpy:90 keeps the default when it is absent.
 init 1 python:
     if _cover_art:
-        gui.main_menu_background = _cover_art
+        gui.main_menu_background = Transform(_cover_art, fit="cover")
 
 # The therapist's statistic, spoken in scene 4. Edit the wording here only.
 define therapist_stat = "According to some studies it affects about 1.5% of the population, which would be roughly one in seventy people."
