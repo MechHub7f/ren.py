@@ -14,17 +14,30 @@
 # Matching is case-insensitive, which matters on Linux where paths are
 # case-sensitive.
 #
-#   cafe         -> bg cafe (the Clara meeting)
+#   cafe         -> bg cafe (the Clara meeting), and the shared fallback
+#                   background for every scene that has no art of its own:
+#                   bedroom, mom and therapist all show the cafe file.
+#   bedroom      -> bg bedroom, overrides the cafe fallback when present
+#   mom          -> bg mom, overrides the cafe fallback when present
+#   therapist    -> bg therapist, overrides the cafe fallback when present
 #   trainanim    -> bg train, played as video when the extension is one of
 #                   .webm .mp4 .mov .mkv, shown as a still otherwise
 #   trainstill   -> bg train, still fallback
 #   gamecover    -> main-menu background
 #
-# When a file is absent the scene falls back to a flat Solid() placeholder, so
-# the game runs either way. Nothing here fails if a file is missing.
+# Because matching is by stem, dropping a bedroom/mom/therapist file into
+# game/images/ - any extension, any case - is picked up automatically and
+# replaces the cafe fallback in that scene.
+#
+# When no file is present at all the background is still a flat Solid()
+# placeholder, so the game runs either way. Nothing here fails if a file is
+# missing.
 init -10 python:
     _VIDEO_EXTS = (".webm", ".mp4", ".mov", ".mkv")
-    _ART_KEYS = ("cafe", "trainanim", "trainstill", "gamecover")
+    _ART_KEYS = (
+        "cafe", "bedroom", "mom", "therapist",
+        "trainanim", "trainstill", "gamecover",
+    )
 
     def _stem_key(path):
         name = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
@@ -64,12 +77,21 @@ init -10 python:
                 return Image(candidate)
         return Solid("#243040")
 
-# Placeholder art. Every background is a flat Solid() unless its file is present.
-image bg bedroom = Solid("#1b1b2b")
-image bg mom = Solid("#332a24")
-image bg cafe = Image(_cafe_art) if _cafe_art else Solid("#2a2a24")
+    # The scene background for a key: its own art when a file exists, otherwise
+    # the cafe art, and only a flat Solid() when even cafe is missing.
+    def _scene_bg(key):
+        for candidate in (_find_art(key), _cafe_art):
+            if candidate:
+                return Image(candidate)
+        return Solid("#2a2a24")
+
+# Placeholders until the real art lands: scenes without their own file show the
+# cafe art, so nothing renders as a flat colour while Cafe.png is present.
+image bg bedroom = _scene_bg("bedroom")
+image bg mom = _scene_bg("mom")
+image bg cafe = _scene_bg("cafe")
+image bg therapist = _scene_bg("therapist")
 image bg train = _train_bg()   # TODO(mat): replace with the "Train anim" background
-image bg therapist = Solid("#2b2620")
 
 # Use the cover art for the main menu only when it is present. This is a plain
 # assignment, not a second `define`, so gui.rpy:90 keeps the default.
