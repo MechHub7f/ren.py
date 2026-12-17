@@ -7,32 +7,67 @@
 # Phone framework (see phone/definitions/01definitions.rpy for the demo).
 
 # ---------------------------------------------------------------- art
-# The real art lives in game/images/. Drop the files in with the names below and
-# they switch on automatically; when a file is absent the scene falls back to a
-# flat Solid() placeholder, so the game runs either way. Nothing here fails if a
-# file is missing.
+# The real art lives in game/images/. The files in the zip do not have to be
+# renamed: each one is matched by its filename stem, lowercased with every
+# non-alphanumeric character removed, so "Cafe.png", "cafe.jpg",
+# "Train anim.webm", "TrainStill.PNG" and "game cover.png" all find their slot.
+# Matching is case-insensitive, which matters on Linux where paths are
+# case-sensitive.
 #
-#   images/cafe.png (or .jpg / .webp)         -> bg cafe (the Clara meeting)
-#   images/train_still.png (or .jpg / .webp)  -> bg train, still fallback
-#   images/train_anim.webm (or .mp4 / .mov)   -> bg train, video
-#   images/game_cover.png (or .jpg / .webp)   -> main-menu background
+#   cafe         -> bg cafe (the Clara meeting)
+#   trainanim    -> bg train, played as video when the extension is one of
+#                   .webm .mp4 .mov .mkv, shown as a still otherwise
+#   trainstill   -> bg train, still fallback
+#   gamecover    -> main-menu background
+#
+# When a file is absent the scene falls back to a flat Solid() placeholder, so
+# the game runs either way. Nothing here fails if a file is missing.
 init -10 python:
-    def _pick(*candidates):
-        for candidate in candidates:
-            if renpy.loadable(candidate):
-                return candidate
-        return None
+    _VIDEO_EXTS = (".webm", ".mp4", ".mov", ".mkv")
+    _ART_KEYS = ("cafe", "trainanim", "trainstill", "gamecover")
 
-    _cafe_art = _pick("images/cafe.png", "images/cafe.jpg", "images/cafe.webp")
-    _train_anim = _pick("images/train_anim.webm", "images/train_anim.mp4", "images/train_anim.mov")
-    _train_still = _pick("images/train_still.png", "images/train_still.jpg", "images/train_still.webp")
-    _cover_art = _pick("images/game_cover.png", "images/game_cover.jpg", "images/game_cover.webp")
+    def _stem_key(path):
+        name = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+        return "".join(ch for ch in name.lower() if ch.isalnum())
+
+    # renpy.list_files() works at init and returns "images/..." paths with /
+    # separators, covering both the game directory and any archives.
+    _art_index = {}
+    for _path in renpy.list_files():
+        if not _path.startswith("images/"):
+            continue
+        # Dot-prefixed files (._Cafe.png) are macOS metadata, not art: skip them.
+        _base = _path.rsplit("/", 1)[-1]
+        if _base.startswith("."):
+            continue
+        _key = _stem_key(_path)
+        if _key in _ART_KEYS:
+            _art_index.setdefault(_key, _path)
+
+    def _find_art(key):
+        return _art_index.get(key)
+
+    _cafe_art = _find_art("cafe")
+    _train_art = _find_art("trainanim")
+    _train_still = _find_art("trainstill")
+    _cover_art = _find_art("gamecover")
+
+    def _is_video(path):
+        return bool(path) and path.lower().endswith(_VIDEO_EXTS)
+
+    def _train_bg():
+        if _is_video(_train_art):
+            return Movie(play=_train_art, loop=True)
+        for candidate in (_train_art, _train_still):
+            if candidate:
+                return Image(candidate)
+        return Solid("#243040")
 
 # Placeholder art. Every background is a flat Solid() unless its file is present.
 image bg bedroom = Solid("#1b1b2b")
 image bg mom = Solid("#332a24")
 image bg cafe = Image(_cafe_art) if _cafe_art else Solid("#2a2a24")
-image bg train = Movie(play=_train_anim, loop=True) if _train_anim else (Image(_train_still) if _train_still else Solid("#243040"))   # TODO(mat): replace with the "Train anim" background
+image bg train = _train_bg()   # TODO(mat): replace with the "Train anim" background
 image bg therapist = Solid("#2b2620")
 
 # Use the cover art for the main menu only when it is present. This is a plain
