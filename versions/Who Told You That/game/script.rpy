@@ -1,96 +1,188 @@
+# Who Told You That - opening script.
+#
+# Route: the single menu in `label start` sets `did_route` to "mom" or "clara".
+# Scenes 2, 3 and 4 read `did_route`; there is no second split.
+#
+# The phone feed in scene 3 is a group chat registered through the Better EMR
+# Phone framework (see phone/definitions/01definitions.rpy for the demo).
 
-##this is where we will be puting all player char
+# Placeholder art. Every background is a flat Solid() for now, named by role.
+image bg bedroom = Solid("#1b1b2b")
+image bg mom = Solid("#332a24")
+image bg clara = Solid("#242f33")
+image bg train = Solid("#243040")   # TODO(mat): replace with the "Train anim" background
+image bg therapist = Solid("#2b2620")
 
-#will be using this when making a char
-label functions:
- init python:
-  def create_plr(holder,color="7f7f7f",backup="unknown"):
-   if holder=="":
-    return Character(backup,color="#"+color)
-   else:
-    return Character(holder,color="#"+color)
+# The therapist's statistic, spoken in scene 4. Edit the wording here only.
+define therapist_stat = "According to some studies it affects about 1.5% of the population, which would be roughly one in seventy people."
 
- return
+# ---------------------------------------------------------------- cast
+# The player types their name at the start; `default` keeps it valid before then.
+default player_name = "Alex"
 
-label chars:
- #this will hold all of the chars
- 
- #the player
- call functions
- #getting player input for name
- $ player=renpy.input("what would you like to name your charictor", length=32).strip()
- define p = None
- $ p = create_plr(player)
- 
- #therapist interduses DID and stuff
- $ tp = create_plr("charlot")
+define p = Character("[player_name]", color="#e6e6e6")
+define mom = Character("Mom", color="#c9a27a")
+define clara = Character("Clara", color="#8fb3c9")
+define charlotte = Character("Charlotte", color="#b8a5d9")
 
- #emmily is a good frind that askes innocent questions but makes the player spirel
- $ emy = create_plr("emily")
+# Set once in scene 1, never again. "mom" or "clara".
+default did_route = None
 
- return
+# ------------------------------------------------- phone feed characters
+# One phone Character per poster in the scene 3 feed. The icon is the framework's
+# placeholder icon for all of them.
+default pc_truth = phone.character.Character("truth", phone.asset("default_icon.png"), "truth", 60, "#6fa8dc")
+default pc_skeptic = phone.character.Character("skeptic", phone.asset("default_icon.png"), "skeptic", 55, "#e6b422")
+default pc_support = phone.character.Character("support", phone.asset("default_icon.png"), "support", 55, "#8fce8f")
+default pc_system = phone.character.Character("system", phone.asset("default_icon.png"), "system", 45, "#c98fd6")
+default pc_trauma = phone.character.Character("trauma", phone.asset("default_icon.png"), "trauma", 50, "#7fd6c9")
+default pc_scaredmom = phone.character.Character("scaredmom", phone.asset("default_icon.png"), "scaredmom", 45, "#e08f8f")
+default pc_drwho = phone.character.Character("drwho", phone.asset("default_icon.png"), "drwho", 50, "#b0b0b0")
+default pc_switcher = phone.character.Character("switcher", phone.asset("default_icon.png"), "switcher", 45, "#d6a06f")
 
-label phone:
- screen phone():
-  add "images.jpeg"
-  imagebutton:
-    xpos 400
-    ypos 400
-    idle "images.jpeg"
-    action Return()
- return
+init phone register:
+    define "DID talk":
+        add "truth" add "skeptic" add "support" add "system"
+        add "trauma" add "scaredmom" add "drwho" add "switcher"
+        icon phone.asset("default_icon.png")
+        as did_feed key "didtalk"
 
-label phonecall:
- "ring... ring... ring..."
- return
+# ---------------------------------------------------------------- content note
+# Shown before the main menu.
+label splashscreen:
+    scene black
+    "Content note: this game explores Dissociative Identity Disorder (DID) and touches on mental health, trauma, and the spread of misinformation about DID. Some content may be upsetting. It is meant to challenge misinformation, not to diagnose or stigmatize anyone."
+    return
 
-label vars:
- 
- return
-
-
-# Show a background. This uses a placeholder by default, but you can
-# add a file (named either "bg room.png" or "bg room.jpg") to the
-# images directory to show it.
-
+# ---------------------------------------------------------------- scene 1
 label start:
- scene images
- call phone_discussion_test
- call functions
- call chars
- call phone
- call vars
- 
- $ notes = ''' 
- TODO:
- make phone work
- add more functions
- 
+    scene bg bedroom
 
- '''
+    $ player_name = renpy.input("What's your name?", default="Alex", length=32).strip()
+    if not player_name:
+        $ player_name = "Alex"
 
- #update max to amount of chapters 
- $ chap = 0
- $ max = 2
- while chap <= max:
-  call expression ("chap_" + str(chap))
-  $ chap += 1
-  if chap == max:
-   call ending
-   return
+    p "Now that I've been diagnosed with Dissociative Identity Disorder, I should probably talk to someone about it…"
+    p "I need to actually talk to my mom in person about everything that's happened, even though I really don't want to… But I should also meet up with Clara. She's my best friend, and she's a lot easier to talk to. So maybe that'll be a better practice run?"
 
-label chap_0:
- "starting"
- return
+    menu:
+        "Meet with Mom":
+            $ did_route = "mom"
+            jump scene_2_mom
+        "Meet with Clara":
+            $ did_route = "clara"
+            jump scene_2_clara
 
-label chap_1:
- call screen phone
- return
+# ---------------------------------------------------------------- scene 2a
+label scene_2_mom:
+    scene bg mom
 
-label chap_2:
- return
+    p "After we got through all of the obligatory casual talk, I finally worked up the nerve to tell my mom about the diagnosis."
+    mom "Multiple personality disorder? I don't like the sound of that. Like schizophrenia?"
+    p "Not really, it's pretty different."
+    mom "Still. That can't be – I believe that there's something. But multiple personalities? That's…"
+    mom "You don't see or hear things that aren't there, you've struggled but you've never said you were a different person. I just can't see it being right. We would know something was wrong if you really had other personalities."
+    p "…Yeah, you're right. They could always be wrong. But I just wanted to share the news with you when I got it."
 
+    jump scene_3_train
+
+# ---------------------------------------------------------------- scene 2b
+label scene_2_clara:
+    scene bg clara
+
+    p "It was my first time meeting with Clara in a while, so we caught up on the usual stuff for a while. Inevitably, though, I had to commit to telling her about my diagnosis."
+    clara "What, you have like, multiple personalities? That's really possible?"
+    p "Apparently. I thought it was just like… memory issues and some bad childhood experiences, but they said it was something else."
+    # TODO(mat): the source line was cut off after "but they said it was"; the ending above is a stopgap.
+    clara "What are their names? Do I know them? Man, that's gotta be scary, what if one of them is violent?"
+    p "Uhm, I don't really know. I just found out about it. I thought it was just something from movies, really."
+    clara "I thought so, too. Have you actually spoken to anyone about it yet?"
+    p "Not much, but I'm meant to meet with someone to talk more about it tomorrow. It'll be my first session since the diagnosis."
+    clara "Well, keep me posted! I'm really glad we got to meet up."
+
+    jump scene_3_train
+
+# ---------------------------------------------------------------- scene 3
+label scene_3_train:
+    scene bg train
+
+    if did_route == "mom":
+        p "The meeting with my mom yesterday didn't go as well as I'd hoped. Maybe I should've waited… It's always hard to share information like that with her."
+        p "But I guess now it's over with. Maybe she'll open up to the thought given time."
+        p "In the meantime, I couldn't help but fall down a rabbit hole of posts on social media about Dissociative Identity Disorder. I didn't expect there to be so many…"
+
+        call did_social_feed
+
+        p "A lot of them about if it's real or not, and the fact that there are just too many people saying they have it for them to all be honest."
+        p "And all the people who talk about having it have alters with names, and all this evidence of switches."
+        p "Maybe I got ahead of myself with all of this, like Mom said it could always be a misdiagnosis."
+        p "I have memory issues and I dissociate some, I'm sure there are other explanations for that. Like the PTSD. It's not like anyone's noticed that my personality has changed, or I've gone by different names, or anything…"
+    else:
+        p "Talking with Clara went… okay, I guess. I mean, she's open, like I'd expected."
+        p "It turns out there are a lot of people talking about this disorder online. She sent me some posts last night and there's just so much…"
+
+        call did_social_feed
+
+        p "Especially about if it's real or not, and the fact that there are just too many people saying they have it for them to all be honest."
+        p "And all the people who talk about having it have alters with names, and all this evidence of switches."
+        p "Maybe I got ahead of myself with all of this, it could always be a misdiagnosis."
+        p "I have memory issues and I dissociate some, I'm sure there are other explanations for that. Like the PTSD. It's not like I know any personalities' names, and I've never been violent…"
+
+    jump scene_4_therapist
+
+# The social-media feed itself. Played from scene 3, whichever route was taken.
+label did_social_feed:
+    # The phone discussion screen reads store.pov_key; the framework demo defines
+    # it as "mc" in phone/definitions/01definitions.rpy. Set it here too so this
+    # file still works if that demo data is ever removed.
+    $ pov_key = "mc"
+    phone discussion did_feed:
+        time year 2026 month 5 day 12 hour 8 minute 40 delay -1
+        "system" "Meet our system! These are all 37 of us and what we like!! #DID #systemtok"
+        "truth" "DID isn't real. It's kids on TikTok roleplaying for clout. Real trauma survivors don't make it their whole personality."
+        "skeptic" "There are WAY too many people suddenly claiming they have DID. Statistically impossible. They're just confusing it with normal mood swings."
+        "support" "Real talk: most people with DID don't even know they have it. It's designed to be hidden — even from the person who has it."
+        "scaredmom" "What if one of your alters is violent?? I saw a movie where the alter was a killer. Terrifying."
+        "trauma" "DID develops from repeated childhood trauma and dissociation. It's a survival response, not a trend. Here's what the research says…"
+        "drwho" "1.5% of the population? Please. If that were true every classroom would have a kid with DID. The numbers are inflated."
+        "switcher" "My alter fronted and I lost four hours. Switches aren't always dramatic — usually nobody can even tell."
+    phone end discussion
+
+    return
+
+# ---------------------------------------------------------------- scene 4
+label scene_4_therapist:
+    scene bg therapist
+
+    p "So… I was diagnosed with DID a few days ago, and I don't really know what that means yet."
+    # TODO(mat): the source line was empty; the opening above is a stopgap.
+
+    jump therapist_questions
+
+# The question menu loops back here after each answer.
+label therapist_questions:
+    charlotte "Do you have any questions for me?"
+
+    menu:
+        "Is it even real?":
+            p "I mean, I know it's real if it's able to be diagnosed, but at the same time so many people seem to be saying that it isn't."
+            charlotte "The validity of it as a condition is debated – some professionals believe it's real, some don't. But currently it's a diagnosable condition with evidence to back its existence up."
+            jump therapist_questions
+
+        "What about switches?":
+            p "I don't remember having any switches, and none of my friends or family said they've picked up on any obvious differences in my personality."
+            charlotte "Most people with DID don't have switches that are easily recognizable. DID is meant to be hard to detect so that even the person who has it can't tell."
+            jump therapist_questions
+
+        "Isn't DID rare?":
+            p "If it's so rare, isn't it unlikely that I have it?"
+            charlotte "[therapist_stat]"
+            charlotte "It's less about rarity and more about the conditions. DID is a disorder that forms after repeated childhood trauma, when the mind dissociates and puts up extreme dissociative barriers between memories."
+            jump therapist_questions
+
+        "I don't have any more questions.":
+            jump ending
+
+# ---------------------------------------------------------------- ending
 label ending:
- "Thanks for playing! Opening the official website now..."
- #$ renpy.run(OpenURL("https://www.youtube.com/watch?v=dPmZqsQNzGA"))
- return
+    return
