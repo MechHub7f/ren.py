@@ -31,14 +31,14 @@ default did_route = None
 # ------------------------------------------------- phone feed characters
 # One phone Character per poster in the scene 3 feed. The icon is the framework's
 # placeholder icon for all of them.
-default pc_truth = phone.character.Character("truth", phone.asset("default_icon.png"), "truth", 60, "#6fa8dc")
-default pc_skeptic = phone.character.Character("skeptic", phone.asset("default_icon.png"), "skeptic", 55, "#e6b422")
-default pc_support = phone.character.Character("support", phone.asset("default_icon.png"), "support", 55, "#8fce8f")
-default pc_system = phone.character.Character("system", phone.asset("default_icon.png"), "system", 45, "#c98fd6")
-default pc_trauma = phone.character.Character("trauma", phone.asset("default_icon.png"), "trauma", 50, "#7fd6c9")
-default pc_scaredmom = phone.character.Character("scaredmom", phone.asset("default_icon.png"), "scaredmom", 45, "#e08f8f")
-default pc_drwho = phone.character.Character("drwho", phone.asset("default_icon.png"), "drwho", 50, "#b0b0b0")
-default pc_switcher = phone.character.Character("switcher", phone.asset("default_icon.png"), "switcher", 45, "#d6a06f")
+default pc_truth = phone.character.Character("not_a_trend", phone.asset("default_icon.png"), "truth", 60, "#6fa8dc")
+default pc_skeptic = phone.character.Character("skeptic_sam", phone.asset("default_icon.png"), "skeptic", 55, "#e6b422")
+default pc_support = phone.character.Character("system_support", phone.asset("default_icon.png"), "support", 55, "#8fce8f")
+default pc_system = phone.character.Character("the_collective_37", phone.asset("default_icon.png"), "system", 45, "#c98fd6")
+default pc_trauma = phone.character.Character("trauma_informed", phone.asset("default_icon.png"), "trauma", 50, "#7fd6c9")
+default pc_scaredmom = phone.character.Character("worried_mom_98", phone.asset("default_icon.png"), "scaredmom", 45, "#e08f8f")
+default pc_drwho = phone.character.Character("dr_who_cares", phone.asset("default_icon.png"), "drwho", 50, "#b0b0b0")
+default pc_switcher = phone.character.Character("lost_four_hours", phone.asset("default_icon.png"), "switcher", 45, "#d6a06f")
 
 init phone register:
     define "DID talk":
@@ -46,13 +46,6 @@ init phone register:
         add "trauma" add "scaredmom" add "drwho" add "switcher"
         icon phone.asset("default_icon.png")
         as did_feed key "didtalk"
-
-# ---------------------------------------------------------------- content note
-# Shown before the main menu.
-label splashscreen:
-    scene black
-    "Content note: this game explores Dissociative Identity Disorder (DID) and touches on mental health, trauma, and the spread of misinformation about DID. Some content may be upsetting. It is meant to challenge misinformation, not to diagnose or stigmatize anyone."
-    return
 
 # ---------------------------------------------------------------- scene 1
 label start:
