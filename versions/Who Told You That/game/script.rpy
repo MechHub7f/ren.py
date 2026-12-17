@@ -57,7 +57,8 @@ init -10 python:
 
     def _train_bg():
         if _is_video(_train_art):
-            return Movie(play=_train_art, loop=True)
+            _still = Image(_train_still) if _train_still else Solid("#243040")
+            return Movie(play=_train_art, loop=True, image=_still)
         for candidate in (_train_art, _train_still):
             if candidate:
                 return Image(candidate)
