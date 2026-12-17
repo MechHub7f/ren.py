@@ -6,12 +6,40 @@
 # The phone feed in scene 3 is a group chat registered through the Better EMR
 # Phone framework (see phone/definitions/01definitions.rpy for the demo).
 
-# Placeholder art. Every background is a flat Solid() for now, named by role.
+# ---------------------------------------------------------------- art
+# The real art lives in game/images/. Drop the files in with the names below and
+# they switch on automatically; when a file is absent the scene falls back to a
+# flat Solid() placeholder, so the game runs either way. Nothing here fails if a
+# file is missing.
+#
+#   images/cafe.png (or .jpg / .webp)         -> bg cafe (the Clara meeting)
+#   images/train_still.png (or .jpg / .webp)  -> bg train, still fallback
+#   images/train_anim.webm (or .mp4 / .mov)   -> bg train, video
+#   images/game_cover.png (or .jpg / .webp)   -> main-menu background
+init -10 python:
+    def _pick(*candidates):
+        for candidate in candidates:
+            if renpy.loadable(candidate):
+                return candidate
+        return None
+
+    _cafe_art = _pick("images/cafe.png", "images/cafe.jpg", "images/cafe.webp")
+    _train_anim = _pick("images/train_anim.webm", "images/train_anim.mp4", "images/train_anim.mov")
+    _train_still = _pick("images/train_still.png", "images/train_still.jpg", "images/train_still.webp")
+    _cover_art = _pick("images/game_cover.png", "images/game_cover.jpg", "images/game_cover.webp")
+
+# Placeholder art. Every background is a flat Solid() unless its file is present.
 image bg bedroom = Solid("#1b1b2b")
 image bg mom = Solid("#332a24")
-image bg clara = Solid("#242f33")
-image bg train = Solid("#243040")   # TODO(mat): replace with the "Train anim" background
+image bg cafe = Image(_cafe_art) if _cafe_art else Solid("#2a2a24")
+image bg train = Movie(play=_train_anim, loop=True) if _train_anim else (Image(_train_still) if _train_still else Solid("#243040"))   # TODO(mat): replace with the "Train anim" background
 image bg therapist = Solid("#2b2620")
+
+# Use the cover art for the main menu only when it is present. This is a plain
+# assignment, not a second `define`, so gui.rpy:90 keeps the default.
+init 1 python:
+    if _cover_art:
+        gui.main_menu_background = _cover_art
 
 # The therapist's statistic, spoken in scene 4. Edit the wording here only.
 define therapist_stat = "According to some studies it affects about 1.5% of the population, which would be roughly one in seventy people."
@@ -81,7 +109,7 @@ label scene_2_mom:
 
 # ---------------------------------------------------------------- scene 2b
 label scene_2_clara:
-    scene bg clara
+    scene bg cafe
 
     p "It was my first time meeting with Clara in a while, so we caught up on the usual stuff for a while. Inevitably, though, I had to commit to telling her about my diagnosis."
     clara "What, you have like, multiple personalities? That's really possible?"
