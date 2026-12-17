@@ -20,8 +20,9 @@
 #   bedroom      -> bg bedroom, overrides the cafe fallback when present
 #   mom          -> bg mom, overrides the cafe fallback when present
 #   therapist    -> bg therapist, overrides the cafe fallback when present
-#   trainanim    -> bg train, played as video when the extension is one of
-#                   .webm .mp4 .mov .mkv, shown as a still otherwise
+#   trainanim    -> bg train, played as video only when the extension is .webm
+#                   or .mp4; a .mov/.mkv is treated as an unusable file, and
+#                   the still is shown instead
 #   trainstill   -> bg train, still fallback
 #   gamecover    -> main-menu background
 #
@@ -33,6 +34,10 @@
 # placeholder, so the game runs either way. Nothing here fails if a file is
 # missing.
 init -10 python:
+    # Ren'Py's bundled ffmpeg plays .webm and .mp4 reliably. .mov and .mkv are
+    # still listed in _VIDEO_EXTS so those files are recognised as video and
+    # never handed to Image(), but they are not passed to Movie().
+    _PLAYABLE_VIDEO_EXTS = (".webm", ".mp4")
     _VIDEO_EXTS = (".webm", ".mp4", ".mov", ".mkv")
     _ART_KEYS = (
         "cafe", "bedroom", "mom", "therapist",
@@ -68,6 +73,9 @@ init -10 python:
     def _is_video(path):
         return bool(path) and path.lower().endswith(_VIDEO_EXTS)
 
+    def _is_playable_video(path):
+        return bool(path) and path.lower().endswith(_PLAYABLE_VIDEO_EXTS)
+
     # Every background is wrapped in this so it is scaled to the 1280x720 screen
     # instead of being drawn at its native size (a 1920x1080 cover, say, would
     # otherwise be cropped). `cover` fills the screen and keeps aspect ratio.
@@ -75,12 +83,22 @@ init -10 python:
         return Transform(displayable, fit="cover")
 
     def _train_bg():
-        if _is_video(_train_art):
+        # Resolution order: playable video, then the Train still, then any
+        # image file found under the train-animation stem, then a placeholder.
+        #
+        # Train anim.mov is QuickTime; this Ren'Py build renders it as nothing,
+        # so the still is used until it is converted to .webm (or .mp4).
+        # Converting the file and dropping the result in as "train anim.webm"
+        # (any case or spacing, because matching is by filename stem) makes the
+        # animation play with no code change: the playable-video branch then
+        # matches. Remove the .mov so the two files cannot both claim the slot.
+        if _is_playable_video(_train_art):
             _still = Image(_train_still) if _train_still else Solid("#243040")
             return Movie(play=_train_art, loop=True, image=_still)
-        for candidate in (_train_art, _train_still):
-            if candidate:
-                return Image(candidate)
+        if _train_still:
+            return Image(_train_still)
+        if _train_art and not _is_video(_train_art):
+            return Image(_train_art)
         return Solid("#243040")
 
     # The scene background for a key: its own art when a file exists, otherwise
